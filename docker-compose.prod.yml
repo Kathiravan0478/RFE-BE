@@ -1,0 +1,151 @@
+version: '3.8'
+
+# Production Docker Compose Configuration
+# Runs all services in containers
+# Usage: docker-compose -f docker-compose.prod.yml up
+
+services:
+  # API Server
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rfq_api
+    restart: always
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      DATABASE_NAME: ${DATABASE_NAME}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      EVENT_QUEUE_ENABLED: ${EVENT_QUEUE_ENABLED:-true}
+      ENVIRONMENT: production
+      DEBUG: "False"
+    ports:
+      - "8000:8000"
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - rfq_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    volumes:
+      - ./logs:/app/logs
+
+  # Scheduler Service
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rfq_scheduler
+    restart: always
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      DATABASE_NAME: ${DATABASE_NAME}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      EVENT_QUEUE_ENABLED: ${EVENT_QUEUE_ENABLED:-true}
+      ENVIRONMENT: production
+      DEBUG: "False"
+    command: python scheduler.py
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - rfq_network
+    volumes:
+      - ./logs:/app/logs
+
+  # Notification Service
+  notifications:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rfq_notifications
+    restart: always
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      DATABASE_NAME: ${DATABASE_NAME}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      EVENT_QUEUE_ENABLED: ${EVENT_QUEUE_ENABLED:-true}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-noreply@auction.example.com}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      SMTP_USE_SSL: ${SMTP_USE_SSL:-false}
+      EMAIL_TEMPLATES_DIR: templates
+      ENVIRONMENT: production
+      DEBUG: "False"
+    command: python notification_service.py
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - rfq_network
+    volumes:
+      - ./logs:/app/logs
+
+  redis:
+    image: redis:7-alpine
+    container_name: rfq_redis
+    restart: always
+    ports:
+      - "6379:6379"
+    networks:
+      - rfq_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # MongoDB (for development - use MongoDB Atlas in production)
+  mongodb:
+    image: mongo:7.0
+    container_name: rfq_mongodb
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-rfq_admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-change_me}
+      MONGO_INITDB_DATABASE: ${DATABASE_NAME:-rfq_system}
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+      - mongodb_config:/data/configdb
+    networks:
+      - rfq_network
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # MongoDB Express UI (optional - remove for production)
+  mongo-express:
+    image: mongo-express:1.0
+    container_name: rfq_mongo_express
+    restart: always
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://rfq_admin:${MONGO_PASSWORD:-change_me}@mongodb:27017/
+      ME_CONFIG_BASICAUTH_USERNAME: admin
+      ME_CONFIG_BASICAUTH_PASSWORD: ${MONGO_EXPRESS_PASSWORD:-admin123}
+    ports:
+      - "8081:8081"
+    depends_on:
+      - mongodb
+    networks:
+      - rfq_network
+
+volumes:
+  mongodb_data:
+  mongodb_config:
+
+networks:
+  rfq_network:
+    driver: bridge

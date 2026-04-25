@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; color: #333; line-height: 1.6; }
+        .container { max-width: 600px; margin: 0 auto; border: 1px solid #e0e0e0; border-radius: 8px; }
+        .header { background-color: #1a5490; color: white; padding: 30px; text-align: center; border-radius: 8px 8px 0 0; }
+        .header h1 { margin: 0; font-size: 24px; }
+        .content { padding: 30px; }
+        .footer { background-color: #f5f5f5; padding: 20px; text-align: center; font-size: 12px; color: #666; border-radius: 0 0 8px 8px; }
+        .button { background-color: #1a5490; color: white; padding: 12px 30px; border-radius: 4px; text-decoration: none; display: inline-block; margin: 20px 0; }
+        .info-box { background-color: #f9f9f9; border-left: 4px solid #1a5490; padding: 15px; margin: 20px 0; }
+        table { width: 100%; border-collapse: collapse; }
+        table td { padding: 8px; border-bottom: 1px solid #e0e0e0; }
+        table td:first-child { font-weight: bold; width: 40%; color: #666; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Bid Confirmation</h1>
+        </div>
+        <div class="content">
+            <p>Hi {{ buyerName }},</p>
+            
+            <p>Thank you for placing a bid on <strong>{{ rfqName }}</strong>. Your bid has been successfully recorded.</p>
+            
+            <div class="info-box">
+                <table>
+                    <tr>
+                        <td>Bid Amount:</td>
+                        <td><strong>${{ "%.2f"|format(bidAmount) }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td>Auction Name:</td>
+                        <td><strong>{{ rfqName }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td>Bidding Closes:</td>
+                        <td><strong>{{ bidCloseTime }}</strong></td>
+                    </tr>
+                </table>
+            </div>
+            
+            <p><strong>Next Steps:</strong></p>
+            <ul>
+                <li>Monitor the auction for competing bids</li>
+                <li>Place additional bids if needed to remain competitive</li>
+                <li>The auction may be extended if bids are placed near the closing time</li>
+            </ul>
+            
+            <center>
+                <a href="{{ auctionLink }}" class="button">View Auction</a>
+            </center>
+            
+            <p>If you have any questions, please contact our support team.</p>
+            
+            <p>Best regards,<br>
+            <strong>British Auction Team</strong></p>
+        </div>
+        <div class="footer">
+            <p>&copy; 2026 British Auction RFQ System. All rights reserved.</p>
+            <p><a href="https://auction.example.com/help">Help Center</a> | <a href="https://auction.example.com/faq">FAQ</a></p>
+        </div>
+    </div>
+</body>
+</html>
